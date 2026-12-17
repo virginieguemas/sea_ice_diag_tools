@@ -131,10 +131,10 @@ def plot_hemisphere(hemisphere, seas, lat_cutoff, title, outfig):
     ax.set_aspect('equal')
     ax.set_xticks([])
     ax.set_yticks([])
-    ax.set_title(title, fontsize=16)
+    ax.set_title(title, fontsize=20)
 
     handles = [mpatches.Patch(color=c, label=l) for c, l in zip(cmap_colors, labels)]
-    ax.legend(handles=handles, bbox_to_anchor=(1.02, 1), loc='upper left', fontsize=11, frameon=False)
+    ax.legend(handles=handles, bbox_to_anchor=(1.02, 1), loc='upper left', fontsize=14, frameon=False)
 
     fig.savefig(outfig, dpi=150, bbox_inches='tight')
 
