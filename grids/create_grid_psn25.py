@@ -28,7 +28,7 @@ parser = argparse.ArgumentParser(description='Builds a NEMO mesh_mask-like grid 
 parser.add_argument('--cdrfile', type=str, required=True, help='Path to a NOAA/NSIDC CDR V6 monthly north netcdf file (sic_psn25_YYYYMM_*_v06r00.nc)')
 parser.add_argument('--ocean_types', type=str, default='ocean,polehole_mask', help='Comma-separated surface_type_mask flags for surface types counted as ocean in tmaskutil (default: ocean,polehole_mask ; lake and coast are left out)')
 # coast should be excluded because the land pollutes the radiation and sea ice concentration appears to be falsely high
-# This phenomenon is calles spillover.
+# This phenomenon is called spillover.
 parser.add_argument('--out', type=str, default='grid.psn25.nc', help='Path to the output netcdf file')
 args = parser.parse_args()
 
