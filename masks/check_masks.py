@@ -1,7 +1,8 @@
-# This script checks the sea masks produced by create_mask_regions.py by
-# plotting them on a polar stereographic projection: North Pole for the
-# Arctic seas, South Pole for the Antarctic seas. Each sea is filled with a
-# different color; ocean grid points not covered by any named sea are shown
+# This script checks the sea masks produced by create_mask_regions.py
+# or any variant produced by the user by plotting them on a polar
+# stereographic projection: North Pole for the Arctic seas, South Pole
+# for the Antarctic seas. Each sea is filled with a different color;
+# ocean grid points not covered by any named sea are shown
 # in light blue, land is left as the grey axes background.
 #
 # It reads the same grid file as create_mask_regions.py for the longitude
@@ -27,11 +28,15 @@ parser.add_argument('--lon', type=str, default='glamt', help='Name of the longit
 # For grid N3.2_O1L42, use : nav_lon
 parser.add_argument('--lat', type=str, default='gphit', help='Name of the latitude variable')
 # For grid N3.2_O1L42, use : nav_lat
-parser.add_argument('--mask', type=str, default='/cnrm/ioga/Users/guemas/gridfiles/seas/mask.ArcticSeas.cnrmcm7.nc', help='Path to the mask netcdf file produced by create_mask_regions.py')
+parser.add_argument('--mask', type=str, default='/cnrm/ioga/Users/guemas/gridfiles/seas/mask.PolarSeas.cnrmcm7.nc', help='Path to the mask netcdf file produced by create_mask_regions.py')
 # For grid N3.2_O1L42, use : mask.ArcticSeas.N3.2_O1L42.nc
 parser.add_argument('--label', type=str, default='cnrmcm7', help='Grid label used in the plot titles')
 # For grid N3.2_O1L42, use : N3.2_O1L42
 parser.add_argument('--latcutoff', type=float, default=45, help='Absolute latitude (degrees) at which each polar plot is cut off')
+parser.add_argument('--ocean', type=str, default='globocea', help='Name of the mask variable covering the whole ocean, shown in light blue when not covered by any plotted sea')
+parser.add_argument('--arctic_seas', type=str, default=None, help='Comma-separated names of the mask variables to plot on the Arctic map (default: the standard Arctic seas of create_mask_regions.py)')
+parser.add_argument('--antarctic_seas', type=str, default=None, help='Comma-separated names of the mask variables to plot on the Antarctic map (default: the standard Antarctic seas of create_mask_regions.py)')
+# A sea containing other seas of the list (e.g. arcticoc) would hide them: the last one plotted wins
 args = parser.parse_args()
 
 gridfile   = args.gridfile
@@ -40,6 +45,7 @@ lat_name   = args.lat
 maskfile   = args.mask
 label      = args.label
 lat_cutoff = args.latcutoff
+ocean_name = args.ocean
 
 if os.path.exists(gridfile):
    gridtmp = xr.open_dataset(gridfile)
@@ -60,10 +66,10 @@ if os.path.exists(maskfile):
 else:
    sys.exit('Mask file is missing')
 
-if 'globocea' not in masks:
-   sys.exit('globocea mask missing from mask file')
+if ocean_name not in masks:
+   sys.exit(ocean_name + ' mask missing from mask file')
 
-if masks['globocea'].squeeze(drop=True).shape != latitude.shape:
+if masks[ocean_name].squeeze(drop=True).shape != latitude.shape:
    sys.exit('Mask and latitude/longitude don\'t have the same dimensions')
 
 # globocea, nhemisph, shemisph, antarcti, arcticoc, centrarc, margseas, 
@@ -76,6 +82,23 @@ arctic_seas = ['wcentarc', 'ecentarc', 'eastsibe', 'laptevse', 'karaseax',
                'barentse', 'whitesea', 'greenlds', 'norwegia', 'icelands', 
                'davisstr', 'hudsonst', 'hudsonba', 'baffinba', 'lincolns', 
                'nwpassag', 'beaufort', 'chukchis']
+
+# Lists of seas given as input arguments replace the default ones above
+if args.arctic_seas is not None:
+    arctic_seas = [sea.strip() for sea in args.arctic_seas.split(',') if sea.strip()]
+    # sea.strip() removes the spaces around each name (e.g. 'barentse, karaseax'); 'if sea.strip()'
+    # is False for an empty name (trailing or double comma, empty argument), which is left out
+if args.antarctic_seas is not None:
+    antarctic_seas = [sea.strip() for sea in args.antarctic_seas.split(',') if sea.strip()]
+
+# Seas missing from the mask file are left out of the maps instead of stopping the script
+for seas in (arctic_seas, antarctic_seas):
+    missing = [sea for sea in seas if sea not in masks]
+    if missing:
+        print('Seas missing from the mask file, not plotted: ' + ', '.join(missing))
+    seas[:] = [sea for sea in seas if sea in masks]
+    # seas is first arctic_seas and then, at the next iteration, antactic_seas
+    # seas[:] modifies the list in place, so that arctic_seas and antarctic_seas are updated
 
 
 def stereographic(lat, lon, hemisphere):
@@ -102,7 +125,7 @@ def plot_hemisphere(hemisphere, seas, lat_cutoff, title, outfig):
     x, y = stereographic(latitude, longitude, hemisphere)
     keep = (latitude > lat_cutoff) if hemisphere == 'north' else (latitude < lat_cutoff)
 
-    ocean = masks['globocea'].squeeze(drop=True).values
+    ocean = masks[ocean_name].squeeze(drop=True).values
     index = np.where(keep & (ocean > 0.5), 0, np.nan)
 
     labels = ['Ocean (unclassified)']
@@ -111,7 +134,9 @@ def plot_hemisphere(hemisphere, seas, lat_cutoff, title, outfig):
         index = np.where(keep & (sea > 0.5), i, index)
         labels.append(masks[name].attrs.get('long_name', name))
 
-    cmap_colors = ['#dbeeff'] + list(plt.get_cmap('tab20').colors[:len(seas)])
+    tab20 = plt.get_cmap('tab20').colors
+    cmap_colors = ['#dbeeff'] + [tab20[i % len(tab20)] for i in range(len(seas))]
+    # tab20 has 20 colors only: they are reused beyond 20 seas
     cmap = ListedColormap(cmap_colors)
     norm = BoundaryNorm(np.arange(-0.5, len(seas) + 1.5, 1), cmap.N)
 
