@@ -7,9 +7,9 @@
 #
 # It reads the same grid file as create_mask_regions.py for the longitude
 # and latitude, and the mask file it writes (outfile there) for the sea
-# masks -- run create_mask_regions.py first, from this same directory.
+# masks -- run create_mask_regions.py first (or give your own mask file with --mask).
 #
-# History : 2026 - initial version by Virginie Guemas 
+# History : 2026 - initial version by Virginie Guemas
 ######################################################################
 import sys
 import os
@@ -72,15 +72,15 @@ if ocean_name not in masks:
 if masks[ocean_name].squeeze(drop=True).shape != latitude.shape:
    sys.exit('Mask and latitude/longitude don\'t have the same dimensions')
 
-# globocea, nhemisph, shemisph, antarcti, arcticoc, centrarc, margseas, 
+# globocea, nhemisph, shemisph, antarcti, arcticoc, centrarc, margseas,
 # mediterr are left out
 # framstra, framstru, framstrv, tryoshni are left out
 antarctic_seas = ['rossseax', 'amundsen', 'bellings', 'weddells', 'lazarevs',
-                   'riiserla', 'cosmonau', 'cooperat', 'davissea', 
+                   'riiserla', 'cosmonau', 'cooperat', 'davissea',
                    'mawsonse', 'dumontdu', 'somovsea']
-arctic_seas = ['wcentarc', 'ecentarc', 'eastsibe', 'laptevse', 'karaseax', 
-               'barentse', 'whitesea', 'greenlds', 'norwegia', 'icelands', 
-               'davisstr', 'hudsonst', 'hudsonba', 'baffinba', 'lincolns', 
+arctic_seas = ['wcentarc', 'ecentarc', 'eastsibe', 'laptevse', 'karaseax',
+               'barentse', 'whitesea', 'greenlds', 'norwegia', 'icelands',
+               'davisstr', 'hudsonst', 'hudsonba', 'baffinba', 'lincolns',
                'nwpassag', 'beaufort', 'chukchis']
 
 # Lists of seas given as input arguments replace the default ones above
@@ -97,7 +97,7 @@ for seas in (arctic_seas, antarctic_seas):
     if missing:
         print('Seas missing from the mask file, not plotted: ' + ', '.join(missing))
     seas[:] = [sea for sea in seas if sea in masks]
-    # seas is first arctic_seas and then, at the next iteration, antactic_seas
+    # seas is first arctic_seas and then, at the next iteration, antarctic_seas
     # seas[:] modifies the list in place, so that arctic_seas and antarctic_seas are updated
 
 
