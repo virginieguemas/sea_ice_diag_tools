@@ -134,9 +134,10 @@ def plot_hemisphere(hemisphere, seas, lat_cutoff, title, outfig):
         index = np.where(keep & (sea > 0.5), i, index)
         labels.append(masks[name].attrs.get('long_name', name))
 
-    tab20 = plt.get_cmap('tab20').colors
-    cmap_colors = ['#dbeeff'] + [tab20[i % len(tab20)] for i in range(len(seas))]
-    # tab20 has 20 colors only: they are reused beyond 20 seas
+    colors = plt.get_cmap('tab20').colors + plt.get_cmap('tab20b').colors
+    # tab20 followed by tab20b: 40 distinct colors, reused beyond 40 seas (tab20c is left out:
+    # its light blues and greys are close to the colors of the unclassified ocean and of the land)
+    cmap_colors = ['#dbeeff'] + [colors[i % len(colors)] for i in range(len(seas))]
     cmap = ListedColormap(cmap_colors)
     norm = BoundaryNorm(np.arange(-0.5, len(seas) + 1.5, 1), cmap.N)
 
